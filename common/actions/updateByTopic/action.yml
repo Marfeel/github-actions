@@ -1,5 +1,12 @@
 name: 'Update by topic'
 description: 'triggers update manager for updating repos containing the provided topic'
+inputs:
+  topic:
+    description: 'Topic of the repositories to update'
+    required: true
+  token:
+    description: 'Bearer token of the GithubCI update manager (UPDATE_MANAGER_TOKEN)'
+    required: false
 runs:
   using: 'node12'
   main: 'main.js'
