@@ -1,4 +1,14 @@
 const { execSync } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const NEXUS_PUBLISH_PATH = 'nexus/repository/npm-internal/';
+const RETIRED_NEXUS_HOSTS = {
+    'https://repositories-proxy.mrf.io/': 'https://deprecated-repositories-proxy.mrf.io/',
+    'https://repositories.mrf.io/': 'https://deprecated-repositories.mrf.io/'
+};
+const NEXUS_PUBLISH_HOSTS = ['repositories.mrf.io', 'deprecated-repositories.mrf.io'];
 
 function getInput(name, options) {
     const val = process.env[`INPUT_${name.replace(/ /g, '_').toUpperCase()}`] || '';
@@ -54,9 +64,55 @@ function checkVersionBump() {
     }
 }
 
+function configureNexusAuth(token) {
+    console.info('🔐Config access to marfeel packages...');
+    const entries = NEXUS_PUBLISH_HOSTS.map((host) => `//${host}/${NEXUS_PUBLISH_PATH}:_authToken=${token}`);
+    fs.appendFileSync(path.join(os.homedir(), '.npmrc'), `\n${entries.join('\n')}\n`);
+}
+
+function currentNexusUrl(url) {
+    const retired = Object.keys(RETIRED_NEXUS_HOSTS).find((host) => url.startsWith(host));
+
+    return retired ? RETIRED_NEXUS_HOSTS[retired] + url.slice(retired.length) : url;
+}
+
+function warnAboutRetiredNexusHosts(file) {
+    const filePath = path.resolve(process.cwd(), file);
+
+    if (!fs.existsSync(filePath)) {
+        return;
+    }
+
+    const retired = Object.keys(RETIRED_NEXUS_HOSTS).filter((host) => fs.readFileSync(filePath, 'utf8').includes(host));
+
+    retired.forEach((host) => {
+        console.info(`::warning file=${file}::${file} uses ${host}, which stops serving Nexus. Replace it with ${RETIRED_NEXUS_HOSTS[host]} in ${file}.`);
+    });
+}
+
+function pointPublishRegistryToCurrentNexus() {
+    ['.npmrc', 'package.json', 'package-lock.json'].forEach(warnAboutRetiredNexusHosts);
+
+    const packageJsonPath = path.resolve(process.cwd(), 'package.json');
+    const content = fs.readFileSync(packageJsonPath, 'utf8');
+    const packageJson = JSON.parse(content);
+    const registry = packageJson.publishConfig && packageJson.publishConfig.registry;
+
+    if (typeof registry !== 'string' || currentNexusUrl(registry) === registry) {
+        return;
+    }
+
+    packageJson.publishConfig.registry = currentNexusUrl(registry);
+    const indent = (/^([ \t]+)"/m.exec(content) || [null, 2])[1];
+    fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, indent)}\n`);
+    console.info(`Publishing to ${packageJson.publishConfig.registry}`);
+}
+
 module.exports = {
     getInput,
     setFailed,
     execStep,
-	checkVersionBump
+	checkVersionBump,
+    configureNexusAuth,
+    pointPublishRegistryToCurrentNexus
 };

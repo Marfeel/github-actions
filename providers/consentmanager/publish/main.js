@@ -6,14 +6,11 @@ try {
     const userName = 'Github Action';
     
     if (npmNexusAuth) {
-        utils.execStep(
-            [
-                `npm config set //repositories.mrf.io/nexus/repository/npm-internal/:_authToken ${npmNexusAuth}`,
-                'npm config set strict-ssl false'
-            ],
-            '🔐Config access to marfeel packages...'
-        );
+        utils.configureNexusAuth(npmNexusAuth);
+        utils.execStep('npm config set strict-ssl false', '🔐Config access to marfeel packages...');
     }
+
+    utils.pointPublishRegistryToCurrentNexus();
 
     utils.execStep(
         [

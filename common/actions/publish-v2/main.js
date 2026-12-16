@@ -1,30 +1,20 @@
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const {
 	getInput,
 	execStep,
-	setFailed
+	setFailed,
+	configureNexusAuth,
+	pointPublishRegistryToCurrentNexus
 } = require('../../../utils');
 
-const NEXUS_AUTH_KEY = '//repositories.mrf.io/nexus/repository/npm-internal/:_authToken';
 const SEMVER = /^v?(\d+\.\d+\.\d+)(?:-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 
 const usesPnpm = () => fs.existsSync(path.resolve(process.cwd(), 'pnpm-lock.yaml'));
 
 const configureNpmAuth = (token) => {
-	execStep(
-		[
-			`npm config set ${NEXUS_AUTH_KEY} ${token}`,
-			'npm config set strict-ssl false'
-		],
-		'🔐Config access to marfeel packages...'
-	);
-};
-
-const configurePnpmAuth = (token) => {
-	console.info('🔐Config access to marfeel packages...');
-	fs.appendFileSync(path.join(os.homedir(), '.npmrc'), `\n${NEXUS_AUTH_KEY}=${token}\n`);
+	configureNexusAuth(token);
+	execStep('npm config set strict-ssl false', '🔐Config access to marfeel packages...');
 };
 
 const detectIndent = (content) => {
@@ -79,10 +69,12 @@ try {
 	const pnpm = usesPnpm();
 
 	if (npmNexusAuth && pnpm) {
-		configurePnpmAuth(npmNexusAuth);
+		configureNexusAuth(npmNexusAuth);
 	} else if (npmNexusAuth) {
 		configureNpmAuth(npmNexusAuth);
 	}
+
+	pointPublishRegistryToCurrentNexus();
 
 	const prereleaseTag = isPR ? 'pr-snapshot' : 'snapshot';
 	const distTag = isPR ? 'canary' : 'latest';
