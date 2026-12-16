@@ -69,6 +69,7 @@ try {
 	const pnpm = usesPnpm();
 
 	if (npmNexusAuth && pnpm) {
+		console.info('🔐Config access to marfeel packages...');
 		configureNexusAuth(npmNexusAuth);
 	} else if (npmNexusAuth) {
 		configureNpmAuth(npmNexusAuth);

@@ -65,7 +65,6 @@ function checkVersionBump() {
 }
 
 function configureNexusAuth(token) {
-    console.info('🔐Config access to marfeel packages...');
     const entries = NEXUS_PUBLISH_HOSTS.map((host) => `//${host}/${NEXUS_PUBLISH_PATH}:_authToken=${token}`);
     fs.appendFileSync(path.join(os.homedir(), '.npmrc'), `\n${entries.join('\n')}\n`);
 }
