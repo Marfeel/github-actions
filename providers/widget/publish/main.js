@@ -1,7 +1,9 @@
 const {
     getInput,
     execStep,
-    setFailed
+    setFailed,
+    configureNexusAuth,
+    pointPublishRegistryToCurrentNexus
 } = require('../../../utils');
 
 try {
@@ -13,13 +15,8 @@ try {
     const userName = 'Widget Provider';
 
     if (npmNexusAuth) {
-        execStep(
-            [
-                `npm config set //repositories.mrf.io/nexus/repository/npm-internal/:_authToken ${npmNexusAuth}`,
-                'npm config set strict-ssl false'
-            ],
-            '🔐Config access to marfeel packages...'
-        );
+        configureNexusAuth(npmNexusAuth);
+        execStep('npm config set strict-ssl false', '🔐Config access to marfeel packages...');
     }
 
     execStep(
@@ -30,6 +27,8 @@ try {
         ],
         '🚀Publishing widget 🕹Catalog🕹...'
     );
+
+    pointPublishRegistryToCurrentNexus();
 
     execStep(
         [

@@ -1,7 +1,9 @@
 const {
     getInput,
     execStep,
-    setFailed
+    setFailed,
+    configureNexusAuth,
+    pointPublishRegistryToCurrentNexus
 } = require('../../../utils');
 
 try {
@@ -9,14 +11,11 @@ try {
     const buildNumber = getInput('build-number');
 
     if (npmNexusAuth) {
-        execStep(
-            [
-                `npm config set //repositories.mrf.io/nexus/repository/npm-internal/:_authToken ${npmNexusAuth}`,
-                'npm config set strict-ssl false'
-            ],
-            '🔐Config access to marfeel packages...'
-        );
+        configureNexusAuth(npmNexusAuth);
+        execStep('npm config set strict-ssl false', '🔐Config access to marfeel packages...');
     }
+
+    pointPublishRegistryToCurrentNexus();
 
     execStep(
         [
